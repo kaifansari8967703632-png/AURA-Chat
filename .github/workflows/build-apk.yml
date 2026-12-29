@@ -24,7 +24,7 @@ jobs:
           path: |
             ~/.buildozer
             ~/.gradle
-          key: buildozer-perfect-${{ runner.os }}-${{ hashFiles('buildozer.spec', '.github/workflows/build-apk.yml') }}
+          key: buildozer-u26-${{ runner.os }}-${{ hashFiles('buildozer.spec', '.github/workflows/build-apk.yml') }}
 
       - name: Install system dependencies
         run: |
@@ -58,6 +58,7 @@ jobs:
 
       - name: Build Android debug APK
         env:
+          JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
           ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
           ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
           GRADLE_OPTS: -Dorg.gradle.daemon=false
@@ -68,8 +69,8 @@ jobs:
           set -e
 
           if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "=== LAST 120 LINES ==="
-            tail -n 120 buildozer.log
+            echo "=== FILTERED ERRORS ==="
+            grep -nE "Error:|error:|Traceback|Command failed|No such file|undefined reference" buildozer.log | tail -n 40 || true
             exit "$EXIT_CODE"
           fi
 
