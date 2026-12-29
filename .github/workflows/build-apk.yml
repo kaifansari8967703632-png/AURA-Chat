@@ -24,12 +24,12 @@ jobs:
           path: |
             ~/.buildozer
             ~/.gradle
-          key: buildozer-u26-${{ runner.os }}-${{ hashFiles('buildozer.spec', '.github/workflows/build-apk.yml') }}
+          key: buildozer-u26-v2-${{ runner.os }}-${{ hashFiles('buildozer.spec', '.github/workflows/build-apk.yml') }}
 
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev lld curl
+          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf automake libtool libtool-bin libltdl-dev pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev lld curl
           python -m pip install --upgrade --break-system-packages pip wheel "setuptools<74" "cython<3.0" buildozer
 
       - name: Prepare Android SDK & Buildozer
