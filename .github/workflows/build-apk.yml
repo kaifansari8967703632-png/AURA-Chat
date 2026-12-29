@@ -24,16 +24,23 @@ jobs:
           path: |
             ~/.buildozer
             ~/.gradle
-          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec', '.github/workflows/build-apk.yml') }}
 
       - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev
-          pip install --upgrade pip wheel setuptools cython==0.29.36 buildozer
+          python -m pip install --upgrade --break-system-packages pip wheel setuptools "cython<3.0" buildozer
 
       - name: Build Android debug APK
-        run: buildozer android debug
+        run: |
+          yes | buildozer android debug || true
+          SDKMANAGER="$HOME/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager"
+          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          fi
+          buildozer android debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
