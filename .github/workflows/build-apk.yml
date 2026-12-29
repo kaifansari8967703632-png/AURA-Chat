@@ -24,7 +24,7 @@ jobs:
           path: |
             ~/.buildozer
             ~/.gradle
-          key: buildozer-final-${{ runner.os }}-${{ hashFiles('buildozer.spec', '.github/workflows/build-apk.yml') }}
+          key: buildozer-perfect-${{ runner.os }}-${{ hashFiles('buildozer.spec', '.github/workflows/build-apk.yml') }}
 
       - name: Install system dependencies
         run: |
@@ -32,15 +32,14 @@ jobs:
           sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev lld curl
           python -m pip install --upgrade --break-system-packages pip wheel "setuptools<74" "cython<3.0" buildozer
 
-      - name: Build Android debug APK
+      - name: Prepare Android SDK & Buildozer
         env:
           ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
           ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
-          GRADLE_OPTS: -Dorg.gradle.daemon=false
         run: |
           set -e
           SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$SDK_ROOT/cmdline-tools" "$SDK_ROOT/build-tools"
+          mkdir -p "$SDK_ROOT/cmdline-tools" "$SDK_ROOT/tools/bin" "$SDK_ROOT/build-tools"
 
           if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
             curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
@@ -49,20 +48,28 @@ jobs:
             mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
           fi
 
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          (printf 'y\n%.0s' {1..200} || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
-          (printf 'y\n%.0s' {1..200} || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          ln -sfn "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
+          chmod +x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
+
+          (printf 'y\n%.0s' {1..200} || true) | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+          (printf 'y\n%.0s' {1..200} || true) | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
 
           ln -sfn "$SDK_ROOT/build-tools/33.0.2" "$SDK_ROOT/build-tools/38.0.0rc2"
 
+      - name: Build Android debug APK
+        env:
+          ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
+          ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
+          GRADLE_OPTS: -Dorg.gradle.daemon=false
+        run: |
           set +e
           (printf 'y\n%.0s' {1..200} || true) | buildozer android debug 2>&1 | tee buildozer.log
           EXIT_CODE=${PIPESTATUS[1]}
           set -e
 
           if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "=== LAST 100 LINES ==="
-            tail -n 100 buildozer.log
+            echo "=== LAST 120 LINES ==="
+            tail -n 120 buildozer.log
             exit "$EXIT_CODE"
           fi
 
