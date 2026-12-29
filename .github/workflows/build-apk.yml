@@ -34,10 +34,11 @@ jobs:
 
       - name: Build Android debug APK
         run: |
-          yes | buildozer android debug || true
-          SDKMANAGER="$HOME/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager"
           SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
-          if [ -x "$SDKMANAGER" ]; then
+          yes | buildozer android debug || true
+          SDKMANAGER=$(find "$SDK_ROOT" -path "*/bin/sdkmanager" -type f 2>/dev/null | head -n 1)
+          if [ -n "$SDKMANAGER" ]; then
+            chmod +x "$SDKMANAGER"
             yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
           fi
           buildozer android debug
